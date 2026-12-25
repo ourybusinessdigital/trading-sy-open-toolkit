@@ -9,6 +9,15 @@ describe("position sizing", () => {
     });
     expect(result.riskAmount).toBe(10);
     expect(result.lots).toBe(0.02);
-    expect(result.estimatedRisk).toBeLessThanOrEqual(10);
+    expect(result.estimatedTotalRisk).toBeLessThanOrEqual(10);
+  });
+  it("includes per-lot and fixed costs before sizing", () => {
+    const result = calculatePositionSize({
+      accountBalance: 1000, riskPercent: 1, entryPrice: 100,
+      stopLossPrice: 95, valuePerPriceUnitPerLot: 1,
+      estimatedRoundTripCostsPerLot: 1, fixedCosts: 1, lotStep: 0.1,
+    });
+    expect(result.lots).toBe(1.5);
+    expect(result.estimatedTotalRisk).toBeLessThanOrEqual(10);
   });
 });
