@@ -2,7 +2,6 @@
 name: Feature request
 about: Suggest a reusable toolkit improvement
 title: "feature: "
-labels: enhancement
 assignees: ""
 ---
 

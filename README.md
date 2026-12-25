@@ -32,7 +32,7 @@ It is intended for independent developers, educators and trading-journal builder
 
 ## Requirements
 
-Node.js 20 or newer and npm.
+Node.js 22.12 or newer and npm.
 
 ## Install
 
