@@ -11,6 +11,10 @@ export interface PositionSizeInput {
   lotStep?: number;
   /** Optional maximum permitted lots. */
   maxLots?: number;
+  /** Estimated round-trip costs per lot in account currency (commission, etc.). */
+  estimatedRoundTripCostsPerLot?: number;
+  /** Fixed costs for the whole trade in account currency. */
+  fixedCosts?: number;
 }
 
 export interface PositionSizeResult {
@@ -18,7 +22,9 @@ export interface PositionSizeResult {
   stopDistance: number;
   rawLots: number;
   lots: number;
-  estimatedRisk: number;
+  estimatedMarketRisk: number;
+  estimatedCosts: number;
+  estimatedTotalRisk: number;
 }
 
 export function calculatePositionSize(input: PositionSizeInput): PositionSizeResult {
@@ -32,20 +38,25 @@ export function calculatePositionSize(input: PositionSizeInput): PositionSizeRes
   const stopDistance = Math.abs(entryPrice - stopLossPrice);
   if (stopDistance === 0) throw new RangeError("Entry and stop-loss prices cannot be equal.");
   const riskAmount = calculateRiskAmount(accountBalance, riskPercent);
-  const rawLots = riskAmount / (stopDistance * valuePerPriceUnitPerLot);
+  const perLotCosts = input.estimatedRoundTripCostsPerLot ?? 0;
+  const fixedCosts = input.fixedCosts ?? 0;
+  if (!Number.isFinite(perLotCosts) || perLotCosts < 0) throw new RangeError("estimatedRoundTripCostsPerLot must be non-negative.");
+  if (!Number.isFinite(fixedCosts) || fixedCosts < 0) throw new RangeError("fixedCosts must be non-negative.");
+  const riskAvailableForLots = riskAmount - fixedCosts;
+  const riskPerLot = stopDistance * valuePerPriceUnitPerLot + perLotCosts;
+  const rawLots = riskAvailableForLots <= 0 ? 0 : riskAvailableForLots / riskPerLot;
   const step = input.lotStep ?? 0.01;
   if (!Number.isFinite(step) || step <= 0) throw new RangeError("lotStep must be greater than zero.");
-  const cappedLots = input.maxLots === undefined ? rawLots : Math.min(rawLots, input.maxLots);
   if (input.maxLots !== undefined && (!Number.isFinite(input.maxLots) || input.maxLots <= 0)) {
     throw new RangeError("maxLots must be greater than zero.");
   }
+  const cappedLots = input.maxLots === undefined ? rawLots : Math.min(rawLots, input.maxLots);
   const lots = Math.floor((cappedLots + Number.EPSILON) / step) * step;
   const roundedLots = Number(lots.toFixed(8));
+  const estimatedMarketRisk = roundedLots * stopDistance * valuePerPriceUnitPerLot;
+  const estimatedCosts = roundedLots * perLotCosts + fixedCosts;
   return {
-    riskAmount,
-    stopDistance,
-    rawLots,
-    lots: roundedLots,
-    estimatedRisk: roundedLots * stopDistance * valuePerPriceUnitPerLot,
+    riskAmount, stopDistance, rawLots, lots: roundedLots,
+    estimatedMarketRisk, estimatedCosts, estimatedTotalRisk: estimatedMarketRisk + estimatedCosts,
   };
 }
