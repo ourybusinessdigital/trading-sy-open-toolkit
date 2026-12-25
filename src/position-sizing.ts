@@ -30,9 +30,10 @@ export function calculatePositionSize(input: PositionSizeInput): PositionSizeRes
   const stepCount = Math.floor(cappedLots / step + 1e-10);
   const precision = Math.min(12, Math.max(0, (step.toString().split(".")[1] ?? "").length + 2));
   const lots = Number((stepCount * step).toFixed(precision));
-  const estimatedMarketRisk = lots * stopDistance * valuePerPriceUnitPerLot;
-  const estimatedCosts = lots * perLotCosts + fixedCosts;
-  const estimatedTotalRisk = estimatedMarketRisk + estimatedCosts;
+  // Normalize floating-point noise in reported currency amounts (not the sizing inputs).
+  const estimatedMarketRisk = Number((lots * stopDistance * valuePerPriceUnitPerLot).toFixed(10));
+  const estimatedCosts = Number((lots * perLotCosts + fixedCosts).toFixed(10));
+  const estimatedTotalRisk = Number((estimatedMarketRisk + estimatedCosts).toFixed(10));
   if (![rawLots, lots, estimatedMarketRisk, estimatedCosts, estimatedTotalRisk].every(Number.isFinite)) throw new RangeError("Position sizing produced a non-finite result; check the supplied instrument values.");
   return { riskAmount, stopDistance, rawLots, lots, estimatedMarketRisk, estimatedCosts, estimatedTotalRisk };
 }
