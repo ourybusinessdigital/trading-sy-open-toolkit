@@ -1,50 +1,61 @@
 # Trading SY Open Toolkit
 
-An open-source TypeScript toolkit for practical trading calculations: risk management, position sizing, risk/reward analysis, instrument-aware conversions, realized trade P&L and journal metrics.
+[![CI](https://github.com/ourybusinessdigital/trading-sy-open-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/ourybusinessdigital/trading-sy-open-toolkit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue.svg)](https://www.typescriptlang.org/)
 
-> Educational and analytical software only. It does not provide investment advice, trading signals, or guarantees of profit. Verify instrument specifications and broker contract rules before using any result.
+A broker-agnostic TypeScript library for trading risk calculations, position sizing, instrument-aware P&L, margin estimates and trade-journal analytics.
+
+It keeps calculation assumptions explicit and testable. It does not connect to brokers, fetch prices, generate trading signals or make investment decisions.
+
+> Educational and analytical software only. It is not investment advice and does not guarantee results. Accuracy depends on the instrument metadata, fill prices, exchange rates and cost inputs supplied by the caller.
+
+## Why this project exists
+
+Trading calculations are often copied between spreadsheets, scripts and trading applications. Assumptions about pip size, contract value, lot increments, leverage and account currency can materially change results. This library provides reusable TypeScript functions with explicit inputs and automated tests.
+
+It is intended for independent developers, educators and trading-journal builders who need a transparent calculation layer without a broker lock-in or paid data provider.
 
 ## Features
 
 - Risk amount from account balance and risk percentage.
-- Position sizing with lot-step rounding, maximum size and optional estimated trading costs.
-- Long/short risk/reward calculations.
-- Configurable instrument specifications for Forex, metals, indices, crypto, stocks, futures and other markets.
-- Tick and pip conversion only from explicitly supplied instrument metadata.
-- Currency conversion using an explicitly supplied exchange rate; no assumed or fetched rates.
-- Realized trade P&L using actual fill prices, size, commissions, swap and other costs.
-- Journal statistics: win rate, net P&L, average win/loss and profit factor.
-- Input validation, automated tests and GitHub Actions CI.
+- Position sizing with conservative lot-step rounding, maximum size and estimated costs.
+- Long/short risk-to-reward calculations.
+- Explicit instrument metadata for Forex, metals, indices, crypto, stocks, futures and other instruments.
+- Tick and pip conversion from configured instrument specifications.
+- Currency conversion using a caller-supplied rate.
+- Realized long/short P&L including commissions, swap and other costs.
+- Margin estimates from explicit notional/leverage or quantity/contract-value/margin-rate inputs.
+- Journal statistics: win rate, net P&L, expectancy, profit factor, best/worst trade and streaks.
+- Equity curve and peak-to-trough drawdown.
+- Strict TypeScript, automated tests and GitHub Actions CI.
 
 ## Requirements
 
-- Node.js 20+
-- npm
+Node.js 20 or newer and npm.
 
-## Install and test
+## Install
 
-```bash
-npm install
-npm test
-npm run build
-```
+~~~bash
+npm install trading-sy-open-toolkit
+~~~
 
-## Quick example
+## Quick start
 
-```ts
-import { calculatePositionSize, calculateTradePnl } from "trading-sy-open-toolkit";
+~~~ts
+import { calculatePositionSize, calculateTradePnl, calculateJournalStatistics } from "trading-sy-open-toolkit";
 
 const sizing = calculatePositionSize({
   accountBalance: 1000,
   riskPercent: 1,
   entryPrice: 2000,
   stopLossPrice: 1995,
-  valuePerPriceUnitPerLot: 100, // supplied by broker/instrument configuration
+  valuePerPriceUnitPerLot: 100, // configure from the broker contract specification
   lotStep: 0.01,
   estimatedRoundTripCostsPerLot: 2,
 });
 
-const pnl = calculateTradePnl({
+const trade = calculateTradePnl({
   direction: "long",
   entryFillPrice: 2000,
   exitFillPrice: 2004,
@@ -53,17 +64,50 @@ const pnl = calculateTradePnl({
   commissions: 2,
   swap: 0,
 });
-```
 
-## Instrument data and accuracy
+const journal = calculateJournalStatistics([{ pnl: trade.netPnl }], 1000);
+console.log({ sizing, trade, journal });
+~~~
 
-There is no universal contract size, tick value, pip size, lot step or margin rule across brokers and instruments. Configure these values from broker contract specifications or a trusted data source. For account-currency P&L, provide `valuePerPriceUnitPerLot` already converted to the account currency. `convertCurrency` requires an explicit rate and does not fetch exchange rates.
+## Margin example
 
-Use actual executed entry and exit fill prices for realized P&L. If spread is already reflected in those fill prices, do not subtract it again as a separate cost.
+~~~ts
+import { calculateRequiredMargin } from "trading-sy-open-toolkit";
+const requiredMargin = calculateRequiredMargin({
+  notionalValueInAccountCurrency: 10000,
+  leverage: 20,
+});
+// 500 in the account currency
+~~~
 
-## Scope
+## Development
 
-This repository contains generic, reusable calculations. It is separate from the private TRADING SY application and does not include proprietary application code, paid-plan logic, credentials or customer data.
+~~~bash
+git clone https://github.com/ourybusinessdigital/trading-sy-open-toolkit.git
+cd trading-sy-open-toolkit
+npm install
+npm test
+npm run build
+~~~
+
+## Calculation assumptions and limitations
+
+- There is no universal contract size, pip size, tick value, lot step, leverage or margin rule across brokers and instruments.
+- Configure instrument metadata from the relevant broker contract specification or another trusted source.
+- Values used for account-currency calculations must already be expressed in the account currency.
+- Currency conversion requires an explicit caller-supplied rate (target units per source unit); no rates are fetched or predicted.
+- Margin functions are estimates. They do not model broker-specific tiers, hedged positions, maintenance margin, discounts, liquidation rules or intraday changes.
+- Use actual executed entry and exit fill prices for realized P&L. If spread is reflected in those fills, do not subtract it a second time.
+- Supply net realized P&L consistently to journal functions. R multiples are averaged only when explicitly supplied.
+- Drawdown depends on trade order and the starting balance supplied by the caller.
+
+## Project boundaries
+
+This repository contains generic reusable calculations only. It is separate from the private TRADING SY application and contains no proprietary application code, paid-plan logic, credentials or customer data.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Do not publish credentials, private trading records or personal financial information in issues.
 
 ## License
 
