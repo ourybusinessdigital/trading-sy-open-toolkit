@@ -47,6 +47,7 @@ export function calculateRiskReward(input: RiskRewardInput): RiskRewardResult {
   if (![entryPrice, stopLossPrice, takeProfitPrice].every(Number.isFinite)) {
     throw new RangeError("Entry, stop-loss and take-profit prices must be finite.");
   }
+  if (direction !== "long" && direction !== "short") throw new RangeError("direction must be long or short.");
   const riskDistance = direction === "long" ? entryPrice - stopLossPrice : stopLossPrice - entryPrice;
   const rewardDistance = direction === "long" ? takeProfitPrice - entryPrice : entryPrice - takeProfitPrice;
   if (riskDistance <= 0) throw new RangeError("Stop-loss must be on the risk side of entry.");
