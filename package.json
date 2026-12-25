@@ -1,7 +1,7 @@
 {
   "name": "trading-sy-open-toolkit",
   "version": "0.1.0",
-  "description": "Open-source trading calculations and risk-management utilities.",
+  "description": "Broker-agnostic TypeScript trading risk, position sizing, margin, P&L and journal calculations.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -19,11 +19,12 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "typescript": "^5.7.3",
-    "vitest": "^2.1.8"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }
